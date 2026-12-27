@@ -12,7 +12,7 @@ VERSIONED_REPORTS = Path(__file__).parents[2] / "reports"
 
 
 def test_series_describe_source_and_latest_value(populated_engine: Engine) -> None:
-    client = TestClient(create_app(populated_engine, VERSIONED_REPORTS))
+    client = TestClient(create_app(ObservationRepository(populated_engine), VERSIONED_REPORTS))
 
     body = client.get("/series").json()
 
@@ -27,7 +27,7 @@ def test_series_describe_source_and_latest_value(populated_engine: Engine) -> No
 def test_panel_has_one_row_per_month_with_accumulated_inflation(
     populated_engine: Engine,
 ) -> None:
-    client = TestClient(create_app(populated_engine, VERSIONED_REPORTS))
+    client = TestClient(create_app(ObservationRepository(populated_engine), VERSIONED_REPORTS))
 
     body = client.get("/panel").json()
 
@@ -41,7 +41,7 @@ def test_panel_has_one_row_per_month_with_accumulated_inflation(
 
 
 def test_health_checks_the_database(engine: Engine) -> None:
-    client = TestClient(create_app(engine, VERSIONED_REPORTS))
+    client = TestClient(create_app(ObservationRepository(engine), VERSIONED_REPORTS))
 
     assert client.get("/health").json() == {"status": "ok"}
 
@@ -53,7 +53,7 @@ def test_empty_database_explains_how_to_fill_it(
 ) -> None:
     if schema_exists:
         ObservationRepository(engine).create_schema()
-    client = TestClient(create_app(engine, VERSIONED_REPORTS))
+    client = TestClient(create_app(ObservationRepository(engine), VERSIONED_REPORTS))
 
     response = client.get(path)
 
@@ -65,7 +65,7 @@ def test_empty_database_explains_how_to_fill_it(
     "path", ["/lags", "/precedence", "/accuracy", "/forecasts?horizon=3", "/forecasts/latest"]
 )
 def test_versioned_reports_satisfy_the_api_contract(engine: Engine, path: str) -> None:
-    client = TestClient(create_app(engine, VERSIONED_REPORTS))
+    client = TestClient(create_app(ObservationRepository(engine), VERSIONED_REPORTS))
 
     response = client.get(path)
 

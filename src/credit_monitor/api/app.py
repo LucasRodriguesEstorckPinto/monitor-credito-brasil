@@ -1,10 +1,12 @@
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol
 
 import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from psycopg.errors import UndefinedTable
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from credit_monitor.analysis.panel import MissingSeriesError, load_panel
@@ -21,7 +23,7 @@ from credit_monitor.api.schemas import (
     SeriesSummary,
 )
 from credit_monitor.config import Settings
-from credit_monitor.domain.series import CATALOG, SgsLocator, SidraLocator
+from credit_monitor.domain.series import CATALOG, Observation, SgsLocator, SidraLocator
 from credit_monitor.reports import (
     ReportNotFoundError,
     read_accuracy,
@@ -34,19 +36,24 @@ from credit_monitor.storage.repository import ObservationRepository
 Record = dict[str, object]
 
 
+class ObservationSource(Protocol):
+    def check(self) -> None: ...
+
+    def latest(self, series_key: str) -> Sequence[Observation]: ...
+
+
 def from_settings() -> FastAPI:
     settings = Settings()
     engine = create_engine(settings.database_url.get_secret_value(), pool_pre_ping=True)
-    return create_app(engine, settings.reports_directory)
+    return create_app(ObservationRepository(engine), settings.reports_directory)
 
 
-def create_app(engine: Engine, reports: Path) -> FastAPI:
+def create_app(source: ObservationSource, reports: Path) -> FastAPI:
     app = FastAPI(
         title="Monitor de crédito no Brasil",
         description="Séries do Banco Central e do IBGE, defasagens e previsões da inadimplência.",
         docs_url="/",
     )
-    repository = ObservationRepository(engine)
 
     @app.exception_handler(OperationalError)
     def database_unavailable(_: Request, __: Exception) -> JSONResponse:
@@ -67,24 +74,23 @@ def create_app(engine: Engine, reports: Path) -> FastAPI:
 
     @app.get("/health")
     def health() -> Health:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
+        source.check()
         return Health()
 
     @app.get("/series")
     def series() -> list[SeriesSummary]:
         summaries = []
         for definition in CATALOG:
-            observations = repository.latest(definition.key)
+            observations = source.latest(definition.key)
             if not observations:
                 raise MissingSeriesError([definition.key])
-            source, url = _source(definition.locator)
+            origin, url = _source(definition.locator)
             summaries.append(
                 SeriesSummary(
                     key=definition.key,
                     name=definition.name,
                     unit=definition.unit,
-                    source=source,
+                    source=origin,
                     source_url=url,
                     last_month=observations[-1].month,
                     last_value=float(observations[-1].value),
@@ -94,7 +100,7 @@ def create_app(engine: Engine, reports: Path) -> FastAPI:
 
     @app.get("/panel", response_model=list[MonthlyIndicators])
     def panel() -> list[Record]:
-        months = load_panel(repository.latest)
+        months = load_panel(source.latest)
         return _records(months.rename_axis("month").reset_index())
 
     @app.get("/lags", response_model=list[LagCorrelation])

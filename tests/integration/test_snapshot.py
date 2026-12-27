@@ -7,7 +7,7 @@ from sqlalchemy import Engine
 
 from credit_monitor.domain.series import CATALOG, Observation
 from credit_monitor.storage.repository import ObservationRepository
-from credit_monitor.storage.snapshot import export_snapshot, load_snapshot
+from credit_monitor.storage.snapshot import SnapshotReader, export_snapshot, load_snapshot
 
 SERIES = CATALOG[0]
 MONTH = date(2026, 10, 1)
@@ -68,3 +68,23 @@ def test_versioned_snapshot_covers_every_series(engine: Engine) -> None:
 
     repository = ObservationRepository(engine)
     assert all(repository.latest(series.key) for series in CATALOG)
+
+
+def test_reading_the_file_matches_reading_the_database(engine: Engine) -> None:
+    load_snapshot(engine, VERSIONED)
+    repository = ObservationRepository(engine)
+    reader = SnapshotReader(VERSIONED)
+
+    for series in CATALOG:
+        assert reader.latest(series.key) == repository.latest(series.key)
+
+
+def test_reading_the_file_uses_the_most_recent_revision(tmp_path: Path) -> None:
+    path = tmp_path / "observations.csv"
+    path.write_text(
+        "series_key,month,recorded_at,value\n"
+        "household_delinquency,2026-10-01,2027-06-21T12:30:00+00:00,6.13\n"
+        "household_delinquency,2026-10-01,2026-12-01T00:00:00+00:00,6.10\n"
+    )
+
+    assert SnapshotReader(path).latest(SERIES.key) == [Observation(MONTH, Decimal("6.13"))]

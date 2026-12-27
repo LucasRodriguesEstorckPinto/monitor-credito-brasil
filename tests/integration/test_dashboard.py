@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from credit_monitor.api.app import create_app
 from credit_monitor.models.forecasters import HORIZONS
+from credit_monitor.storage.repository import ObservationRepository
 
 ROOT = Path(__file__).parents[2]
 APP = ROOT / "src/credit_monitor/dashboard/app.py"
@@ -15,7 +16,7 @@ APP = ROOT / "src/credit_monitor/dashboard/app.py"
 
 def _open(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> AppTest:
     st.cache_data.clear()
-    api = create_app(engine, ROOT / "reports")
+    api = create_app(ObservationRepository(engine), ROOT / "reports")
     monkeypatch.setattr("credit_monitor.dashboard.client.open_http", lambda: TestClient(api))
     return AppTest.from_file(str(APP), default_timeout=30).run()
 

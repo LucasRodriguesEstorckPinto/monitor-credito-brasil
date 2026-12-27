@@ -12,13 +12,14 @@ from credit_monitor.api.schemas import Horizon, Period, ScenarioKey
 from credit_monitor.models.evaluation import evaluate
 from credit_monitor.models.forecasters import HORIZONS
 from credit_monitor.reports import write_tables
+from credit_monitor.storage.repository import ObservationRepository
 
 UNREACHABLE = "postgresql+psycopg://user:s3cret@127.0.0.1:1/db"
 
 
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
-    return TestClient(create_app(create_engine(UNREACHABLE), tmp_path))
+    return TestClient(create_app(ObservationRepository(create_engine(UNREACHABLE)), tmp_path))
 
 
 def _lag(scenario: str, lag: int, q_value: float) -> dict[str, object]:

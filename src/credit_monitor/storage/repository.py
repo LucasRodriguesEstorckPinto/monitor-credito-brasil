@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Connection, Engine, insert, select
+from sqlalchemy import Connection, Engine, insert, select, text
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as upsert
 
@@ -23,6 +23,10 @@ class ObservationRepository:
 
     def create_schema(self) -> None:
         Base.metadata.create_all(self._engine)
+
+    def check(self) -> None:
+        with self._engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
 
     def save(
         self, series: SeriesDefinition, observations: Sequence[Observation], recorded_at: datetime

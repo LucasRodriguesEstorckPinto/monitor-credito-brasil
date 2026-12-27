@@ -174,20 +174,25 @@ def show_method() -> None:
     )
 
 
-st.set_page_config(page_title="Monitor de crédito no Brasil", layout="wide")
-try:
-    indicators = fetch("/panel")
-    show_summary(indicators)
-    history, lags, forecasts, method = st.tabs(
-        ["Indicadores", "Defasagens", "Previsões", "Método e fontes"]
-    )
-    with history:
-        show_indicators(indicators)
-    with lags:
-        show_lags()
-    with forecasts:
-        show_forecasts()
-    with method:
-        show_method()
-except client.ApiError as error:
-    st.error(str(error))
+def main() -> None:
+    st.set_page_config(page_title="Monitor de crédito no Brasil", layout="wide")
+    try:
+        indicators = fetch("/panel")
+        show_summary(indicators)
+        history, lags, forecasts, method = st.tabs(
+            ["Indicadores", "Defasagens", "Previsões", "Método e fontes"]
+        )
+        with history:
+            show_indicators(indicators)
+        with lags:
+            show_lags()
+        with forecasts:
+            show_forecasts()
+        with method:
+            show_method()
+    except client.ApiError as error:
+        st.error(str(error))
+
+
+if __name__ == "__main__":
+    main()
