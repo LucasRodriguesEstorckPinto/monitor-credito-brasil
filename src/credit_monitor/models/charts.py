@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 from matplotlib.figure import Figure
 
+from credit_monitor import labels
 from credit_monitor.analysis.stationarity import SIGNIFICANCE
 from credit_monitor.analysis.study import ACCOUNTING_CHANGE
 from credit_monitor.models.evaluation import BASELINE, FIRST_TARGET
@@ -20,14 +21,6 @@ from credit_monitor.plotting import (
     style_axis,
 )
 
-_LABELS = {
-    "naive": "Repete o último valor",
-    "seasonal_naive": "Repete o ano anterior",
-    "sarima_history": "SARIMA, só histórico",
-    "sarimax_indicators": "SARIMA + indicadores",
-    "ridge_history": "Ridge, só histórico",
-    "ridge_indicators": "Ridge + indicadores",
-}
 _SHOWN_HORIZON = 3
 
 
@@ -61,7 +54,7 @@ def _accuracy(accuracy: pd.DataFrame) -> Figure:
                 bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
             )
         axis.axvline(float(errors[BASELINE]), color=MUTED_INK, lw=1.5, ls=(0, (6, 4)), zorder=0)
-        axis.set_yticks(range(len(MODELS)), [_LABELS[model] for model in MODELS])
+        axis.set_yticks(range(len(MODELS)), [labels.MODELS[model] for model in MODELS])
         add_panel_title(
             axis, f"{horizon} {'mês' if horizon == 1 else 'meses'} após o último dado", None
         )
@@ -95,14 +88,18 @@ def _forecasts(forecasts: pd.DataFrame) -> Figure:
     axis = figure.subplots()
     axis.axvline(ACCOUNTING_CHANGE, color=MUTED_INK, lw=1.5, ls=(0, (6, 4)))  # type: ignore[arg-type]
     axis.plot(
-        shown.index, shown[BASELINE], color=ORANGE, lw=2, label=f"Previsto: {_LABELS[BASELINE]}"
+        shown.index,
+        shown[BASELINE],
+        color=ORANGE,
+        lw=2,
+        label=f"Previsto: {labels.MODELS[BASELINE]}",
     )
     axis.plot(
         shown.index,
         shown["ridge_indicators"],
         color=BLUE,
         lw=2,
-        label=f"Previsto: {_LABELS['ridge_indicators']}",
+        label=f"Previsto: {labels.MODELS['ridge_indicators']}",
     )
     observed = actual.reindex(shown.index)
     axis.plot(observed.index, observed, color=INK, lw=2.4, label="Observado")

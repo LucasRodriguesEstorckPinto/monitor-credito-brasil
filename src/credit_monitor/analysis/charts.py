@@ -5,6 +5,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
+from credit_monitor import labels
 from credit_monitor.analysis.stationarity import SIGNIFICANCE
 from credit_monitor.analysis.study import (
     ACCOUNTING_CHANGE,
@@ -28,22 +29,6 @@ from credit_monitor.plotting import (
     style_axis,
 )
 
-_LABELS = {
-    TARGET: "Inadimplência, pessoas físicas",
-    "household_debt": "Endividamento",
-    "debt_service_ratio": "Comprometimento de renda",
-    "selic_rate": "Selic",
-    "ipca_12m": "IPCA em 12 meses",
-    "unemployment_rate": "Desocupação",
-}
-_UNITS = {
-    TARGET: "% da carteira",
-    "household_debt": "% da renda em 12 meses",
-    "debt_service_ratio": "% da renda mensal",
-    "selic_rate": "% ao ano",
-    "ipca_12m": "%",
-    "unemployment_rate": "% da força de trabalho",
-}
 _SCENARIOS = {
     "main": "Principal\n(até dez/2024)",
     "free_credit": "Só recursos\nlivres",
@@ -85,7 +70,7 @@ def _overview(panel: pd.DataFrame) -> Figure:
             fontsize=10,
             annotation_clip=False,
         )
-        add_panel_title(axis, _LABELS[key], _UNITS[key])
+        add_panel_title(axis, labels.INDICATORS[key], labels.UNITS[key])
         axis.margins(y=0.15)
         axis.yaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
         years = range(2012, visible.index[-1].year + 1, 3)
@@ -125,7 +110,7 @@ def _lags(lags: pd.DataFrame) -> Figure:
                         fontsize=10,
                         bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
                     )
-        add_panel_title(axis, _LABELS[key], None)
+        add_panel_title(axis, labels.INDICATORS[key], None)
         axis.set_xticks(range(0, MAX_LAG + 1, 3))
         axis.set_yticks([-0.4, 0, 0.4])
         axis.yaxis.set_major_formatter(lambda value, _: format_decimal(value, 1))
@@ -166,7 +151,7 @@ def _precedence(precedence: pd.DataFrame) -> Figure:
             fontsize=11,
         )
     axis.set_xticks(range(len(_SCENARIOS)), list(_SCENARIOS.values()))
-    axis.set_yticks(range(len(PREDICTORS)), [_LABELS[key] for key in PREDICTORS])
+    axis.set_yticks(range(len(PREDICTORS)), [labels.INDICATORS[key] for key in PREDICTORS])
     axis.invert_yaxis()
     axis.xaxis.tick_top()
     axis.tick_params(length=0, labelsize=10.5, labelcolor=INK)
