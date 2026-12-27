@@ -59,6 +59,7 @@ flowchart LR
 
 - **Os modelos não são treinados a cada requisição.** A avaliação roda uma vez por mês, e a API só lê o resultado.
 - **Os dados são versionados.** No dia 21 de cada mês, o GitHub Actions coleta, refaz a análise, roda os testes e só então grava o resultado no repositório, inclusive os números deste README.
+- **A versão hospedada não usa banco.** No Streamlit Community Cloud, a mesma API roda junto do dashboard e lê os dados versionados. Cada atualização mensal chega ao site pelo próprio repositório.
 
 ## Metodologia
 
