@@ -1,0 +1,15 @@
+series,form,adf_p,kpss_p,verdict
+household_delinquency,level,0.2350,0.0100,raiz unitária
+household_delinquency_free_credit,level,0.2700,0.0172,raiz unitária
+household_debt,level,0.5141,0.0100,raiz unitária
+debt_service_ratio,level,0.3443,0.0100,raiz unitária
+selic_rate,level,0.1688,0.0489,raiz unitária
+unemployment_rate,level,0.9149,0.0100,raiz unitária
+ipca_12m,level,0.0829,0.1000,inconclusiva
+household_delinquency,change,0.0004,0.1000,estacionária
+household_delinquency_free_credit,change,0.0111,0.1000,estacionária
+household_debt,change,0.0004,0.1000,estacionária
+debt_service_ratio,change,0.0001,0.1000,estacionária
+selic_rate,change,0.0004,0.1000,estacionária
+unemployment_rate,change,0.0017,0.0746,estacionária
+ipca_12m,change,0.0000,0.1000,estacionária
