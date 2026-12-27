@@ -1,6 +1,6 @@
 import pandas as pd
 
-from credit_monitor.dashboard.findings import describe_association, describe_forecasting
+from credit_monitor.findings import describe_association, describe_forecasting, describe_precedence
 
 
 def _lags(**significant: tuple[int, float, bool]) -> pd.DataFrame:
@@ -19,7 +19,7 @@ def test_association_that_disappears_without_the_pandemic() -> None:
     assert "1 mês de antecedência" in text
     assert "mesma direção" in text
     assert "0,29" in text
-    assert "deixa de ser significativa" in text
+    assert "essa correlação deixa de ser significativa" in text
 
 
 def test_association_that_survives_without_the_pandemic() -> None:
@@ -55,3 +55,30 @@ def test_models_that_beat_the_baseline_are_named() -> None:
 
     assert "Ridge + indicadores" in text
     assert "SARIMA" not in text
+
+
+def _precedence(**significant: bool) -> pd.DataFrame:
+    rows = [
+        {"predictor": key, "direction": "predictor_to_delinquency", "significant": passed}
+        for key, passed in significant.items()
+    ]
+    reverse = {
+        "predictor": "ipca_12m",
+        "direction": "delinquency_to_predictor",
+        "significant": True,
+    }
+    return pd.DataFrame([*rows, reverse])
+
+
+def test_precedence_separates_indicators_that_add_information() -> None:
+    text = describe_precedence(
+        _precedence(household_debt=True, debt_service_ratio=True, selic_rate=False, ipca_12m=False)
+    )
+
+    informative, others = text.split(". ", 1)
+    assert "endividamento e comprometimento de renda" in informative
+    assert "Selic e IPCA em 12 meses" in others
+
+
+def test_precedence_without_informative_indicators() -> None:
+    assert "Nenhum indicador" in describe_precedence(_precedence(household_debt=False))

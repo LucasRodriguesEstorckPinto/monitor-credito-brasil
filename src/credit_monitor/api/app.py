@@ -8,7 +8,6 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from credit_monitor.analysis.panel import MissingSeriesError, load_panel
-from credit_monitor.analysis.stationarity import SIGNIFICANCE
 from credit_monitor.api.schemas import (
     Accuracy,
     Forecast,
@@ -23,7 +22,13 @@ from credit_monitor.api.schemas import (
 )
 from credit_monitor.config import Settings
 from credit_monitor.domain.series import CATALOG, SgsLocator, SidraLocator
-from credit_monitor.reports import ReportNotFoundError, read_table
+from credit_monitor.reports import (
+    ReportNotFoundError,
+    read_accuracy,
+    read_lags,
+    read_precedence,
+    read_table,
+)
 from credit_monitor.storage.repository import ObservationRepository
 
 Record = dict[str, object]
@@ -94,19 +99,15 @@ def create_app(engine: Engine, reports: Path) -> FastAPI:
 
     @app.get("/lags", response_model=list[LagCorrelation])
     def lags(scenario: ScenarioKey = "main") -> list[Record]:
-        table = read_table(reports, "lags").query("scenario == @scenario")
-        return _records(table.assign(significant=table["q_value"] < SIGNIFICANCE))
+        return _records(read_lags(reports, scenario))
 
     @app.get("/precedence", response_model=list[Precedence])
     def precedence(scenario: ScenarioKey = "main") -> list[Record]:
-        table = read_table(reports, "precedence").query("scenario == @scenario")
-        return _records(table.assign(significant=table["adjusted_p_value"] < SIGNIFICANCE))
+        return _records(read_precedence(reports, scenario))
 
     @app.get("/accuracy", response_model=list[Accuracy])
     def accuracy(period: Period = "main") -> list[Record]:
-        table = read_table(reports, "accuracy").query("period == @period")
-        better = (table["adjusted_p_value"] < SIGNIFICANCE) & (table["gain_over_naive"] > 0)
-        return _records(table.assign(better_than_naive=better))
+        return _records(read_accuracy(reports, period))
 
     @app.get("/forecasts", response_model=list[Forecast])
     def forecasts(horizon: Horizon) -> list[Record]:

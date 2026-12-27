@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     http_timeout_seconds: PositiveFloat = 30
     http_attempts: PositiveInt = 5
     reports_directory: Path = Path("reports")
+    snapshot_path: Path = Path("data/snapshot/observations.csv")
 
 
 class DashboardSettings(BaseSettings):

@@ -28,7 +28,7 @@ class ObservationRepository:
         self, series: SeriesDefinition, observations: Sequence[Observation], recorded_at: datetime
     ) -> SaveResult:
         with self._engine.begin() as connection:
-            _upsert_and_lock_series(connection, series)
+            upsert_series(connection, series)
             known = {item.month: item.value for item in _latest(connection, series.key)}
             new = [item for item in observations if item.month not in known]
             revised = [
@@ -57,7 +57,7 @@ class ObservationRepository:
             return _latest(connection, series_key)
 
 
-def _upsert_and_lock_series(connection: Connection, series: SeriesDefinition) -> None:
+def upsert_series(connection: Connection, series: SeriesDefinition) -> None:
     attributes = {"name": series.name, "unit": series.unit}
     connection.execute(
         upsert(SeriesRow)

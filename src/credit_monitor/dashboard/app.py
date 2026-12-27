@@ -4,7 +4,7 @@ import streamlit as st
 from credit_monitor import labels
 from credit_monitor.analysis.study import PREDICTORS, TARGET
 from credit_monitor.dashboard import charts, client
-from credit_monitor.dashboard.findings import (
+from credit_monitor.findings import (
     describe_association,
     describe_forecasting,
     format_months,
