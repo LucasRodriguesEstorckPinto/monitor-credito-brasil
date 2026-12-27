@@ -58,3 +58,25 @@ def test_value_becomes_available_lag_days_after_the_month_ends(month: date, expe
 )
 def test_month_is_closed_only_after_its_last_day(today: date, expected: bool) -> None:
     assert is_closed(date(2026, 12, 1), today) is expected
+
+
+@pytest.mark.parametrize(
+    ("key", "month", "expected"),
+    [
+        ("household_delinquency", date(2022, 1, 1), date(2022, 3, 17)),
+        ("household_delinquency", date(2022, 2, 1), date(2022, 4, 28)),
+        ("household_delinquency", date(2022, 3, 1), date(2022, 7, 27)),
+        ("household_delinquency", date(2022, 4, 1), date(2022, 7, 27)),
+        ("household_delinquency", date(2022, 6, 1), date(2022, 8, 29)),
+        ("household_debt", date(2022, 1, 1), date(2022, 4, 28)),
+        ("household_debt", date(2022, 3, 1), date(2022, 7, 27)),
+        ("debt_service_ratio", date(2022, 5, 1), date(2022, 8, 29)),
+        ("selic_rate", date(2022, 4, 1), date(2022, 5, 1)),
+    ],
+)
+def test_central_bank_delays_of_2022_postpone_availability(
+    key: str, month: date, expected: date
+) -> None:
+    series = next(item for item in CATALOG if item.key == key)
+
+    assert available_from(series, month) == expected
