@@ -1,3 +1,10 @@
+x-app: &app
+  build: .
+  image: credit-monitor
+  environment:
+    CREDIT_MONITOR_DATABASE_URL: postgresql+psycopg://credit_monitor@database:5432/credit_monitor
+    PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+
 services:
   database:
     image: postgres:18-alpine
@@ -14,6 +21,43 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  snapshot:
+    <<: *app
+    command: ["credit-monitor", "load-snapshot"]
+    depends_on:
+      database:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      snapshot:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  dashboard:
+    build: .
+    image: credit-monitor
+    command: ["streamlit", "run", "src/credit_monitor/dashboard/app.py", "--server.headless=true", "--server.address=0.0.0.0", "--browser.serverAddress=localhost"]
+    environment:
+      CREDIT_MONITOR_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8501/_stcore/health').raise_for_status()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
 volumes:
   database:
