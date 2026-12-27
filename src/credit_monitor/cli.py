@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 import httpx
 from sqlalchemy import Engine, create_engine
+from sqlalchemy.exc import OperationalError
 
 from credit_monitor.collection.http import JsonClient
 from credit_monitor.collection.sgs import fetch_sgs
@@ -28,8 +29,13 @@ def main() -> int:
 
     settings = Settings()
     engine = create_engine(settings.database_url.get_secret_value())
-    with httpx.Client(timeout=settings.http_timeout_seconds) as http:
-        return run_collection(settings, engine, http)
+    try:
+        with httpx.Client(timeout=settings.http_timeout_seconds) as http:
+            return run_collection(settings, engine, http)
+    except OperationalError as error:
+        reason = str(error.orig).splitlines()[0]
+        print(f"Banco de dados indisponível: {reason}", file=sys.stderr)
+        return 1
 
 
 def run_collection(settings: Settings, engine: Engine, http: httpx.Client) -> int:
