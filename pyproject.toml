@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Monitor de crédito no Brasil: quando o endividamento das famílias vira inadimplência?"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.169.0",
     "httpx>=0.29.0",
     "matplotlib>=3.11.2",
     "pandas>=3.1.2",
@@ -13,7 +14,9 @@ dependencies = [
     "scipy>=1.18.1",
     "sqlalchemy>=2.1.10",
     "statsmodels>=0.15.0",
+    "streamlit>=1.69.0",
     "tenacity>=9.2.1",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
@@ -29,7 +32,10 @@ packages = ["src/credit_monitor"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers --strict-config"
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
 
 [tool.ruff]
 line-length = 100
@@ -51,6 +57,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "scipy-stubs>=1.18.1.3",
+    "vl-convert-python>=1.9.0.post1",
 ]
 
 [[tool.mypy.overrides]]

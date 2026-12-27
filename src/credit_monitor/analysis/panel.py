@@ -1,8 +1,21 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import pandas as pd
 
-from credit_monitor.domain.series import Observation
+from credit_monitor.domain.series import CATALOG, Observation
+
+
+class MissingSeriesError(Exception):
+    def __init__(self, keys: Sequence[str]) -> None:
+        super().__init__(f"Sem dados de {', '.join(keys)}. Rode antes: credit-monitor collect")
+
+
+def load_panel(latest: Callable[[str], Sequence[Observation]]) -> pd.DataFrame:
+    observations = {series.key: latest(series.key) for series in CATALOG}
+    missing = [key for key, items in observations.items() if not items]
+    if missing:
+        raise MissingSeriesError(missing)
+    return build_panel(observations)
 
 
 def build_panel(series: Mapping[str, Sequence[Observation]]) -> pd.DataFrame:

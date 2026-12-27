@@ -1,6 +1,7 @@
 from datetime import date
+from pathlib import Path
 
-from pydantic import PositiveFloat, PositiveInt, SecretStr
+from pydantic import HttpUrl, PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,3 +14,12 @@ class Settings(BaseSettings):
     collection_start: date = date(2005, 1, 1)
     http_timeout_seconds: PositiveFloat = 30
     http_attempts: PositiveInt = 5
+    reports_directory: Path = Path("reports")
+
+
+class DashboardSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="CREDIT_MONITOR_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
+
+    api_url: HttpUrl = HttpUrl("http://localhost:8000")

@@ -5,10 +5,9 @@ import pandas as pd
 import pytest
 from sqlalchemy import Engine
 
+from credit_monitor.analysis.panel import MissingSeriesError
 from credit_monitor.cli import run_evaluation
 from credit_monitor.models.forecasters import HORIZONS, MODELS
-
-from .test_analyze_command import _populate
 
 
 def _fake_backtest(panel: pd.DataFrame, first_target: pd.Timestamp) -> pd.DataFrame:
@@ -34,12 +33,11 @@ def _fake_backtest(panel: pd.DataFrame, first_target: pd.Timestamp) -> pd.DataFr
 
 
 def test_writes_tables_and_figures(
-    engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    populated_engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _populate(engine)
     monkeypatch.setattr("credit_monitor.cli.run_backtest", _fake_backtest)
 
-    assert run_evaluation(engine, tmp_path) == 0
+    assert run_evaluation(populated_engine, tmp_path) == 0
 
     produced = {path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*.*")}
     assert produced == {
@@ -52,8 +50,6 @@ def test_writes_tables_and_figures(
     assert pd.read_csv(tmp_path / "tables/forecasts.csv")["actual"].isna().any()
 
 
-def test_asks_for_collection_when_the_database_is_empty(
-    engine: Engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert run_evaluation(engine, tmp_path) == 1
-    assert "credit-monitor collect" in capsys.readouterr().err
+def test_asks_for_collection_when_the_database_is_empty(engine: Engine, tmp_path: Path) -> None:
+    with pytest.raises(MissingSeriesError, match="credit-monitor collect"):
+        run_evaluation(engine, tmp_path)
