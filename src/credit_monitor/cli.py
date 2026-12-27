@@ -4,10 +4,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pandas as pd
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.exc import OperationalError
 
-from credit_monitor.analysis.charts import save_figures
+from credit_monitor.analysis import charts as analysis_charts
 from credit_monitor.analysis.panel import build_panel
 from credit_monitor.analysis.study import run_study
 from credit_monitor.collection.http import JsonClient
@@ -21,6 +22,9 @@ from credit_monitor.domain.series import (
     SgsLocator,
     SidraLocator,
 )
+from credit_monitor.models import charts as model_charts
+from credit_monitor.models.backtest import run_backtest
+from credit_monitor.models.evaluation import FIRST_TARGET, evaluate, indicator_value
 from credit_monitor.pipeline import SeriesOutcome, collect
 from credit_monitor.storage.repository import ObservationRepository
 
@@ -29,8 +33,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="credit-monitor")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("collect", help="coleta as séries do Banco Central e do IBGE")
-    analyze = commands.add_parser("analyze", help="gera as tabelas e os gráficos de defasagem")
-    analyze.add_argument("--output", type=Path, default=Path("reports"))
+    for name, description in (
+        ("analyze", "gera as tabelas e os gráficos de defasagem"),
+        ("evaluate", "compara os modelos de previsão com os baselines"),
+    ):
+        report = commands.add_parser(name, help=description)
+        report.add_argument("--output", type=Path, default=Path("reports"))
     arguments = parser.parse_args()
 
     settings = Settings()
@@ -38,6 +46,8 @@ def main() -> int:
     try:
         if arguments.command == "analyze":
             return run_analysis(engine, arguments.output)
+        if arguments.command == "evaluate":
+            return run_evaluation(engine, arguments.output)
         with httpx.Client(timeout=settings.http_timeout_seconds) as http:
             return run_collection(settings, engine, http)
     except OperationalError as error:
@@ -65,6 +75,39 @@ def run_collection(settings: Settings, engine: Engine, http: httpx.Client) -> in
 
 
 def run_analysis(engine: Engine, output: Path) -> int:
+    panel = _load_panel(engine)
+    if panel is None:
+        return 1
+    study = run_study(panel)
+    _write_tables(
+        output,
+        {"stationarity": study.stationarity, "lags": study.lags, "precedence": study.precedence},
+    )
+    analysis_charts.save_figures(panel, study, output / "figures")
+    print(f"Tabelas e gráficos gravados em {output}")
+    return 0
+
+
+def run_evaluation(engine: Engine, output: Path) -> int:
+    panel = _load_panel(engine)
+    if panel is None:
+        return 1
+    forecasts = run_backtest(panel, FIRST_TARGET)
+    accuracy = evaluate(forecasts)
+    _write_tables(
+        output,
+        {
+            "forecasts": forecasts,
+            "accuracy": accuracy,
+            "indicator_value": indicator_value(forecasts),
+        },
+    )
+    model_charts.save_figures(forecasts, accuracy, output / "figures")
+    print(f"Tabelas e gráficos gravados em {output}")
+    return 0
+
+
+def _load_panel(engine: Engine) -> pd.DataFrame | None:
     repository = ObservationRepository(engine)
     repository.create_schema()
     observations = {series.key: repository.latest(series.key) for series in CATALOG}
@@ -74,18 +117,15 @@ def run_analysis(engine: Engine, output: Path) -> int:
             f"Sem dados de {', '.join(missing)}. Rode antes: credit-monitor collect",
             file=sys.stderr,
         )
-        return 1
+        return None
+    return build_panel(observations)
 
-    panel = build_panel(observations)
-    study = run_study(panel)
-    tables = output / "tables"
-    tables.mkdir(parents=True, exist_ok=True)
-    for name in ("stationarity", "lags", "precedence"):
-        table = getattr(study, name)
-        table.to_csv(tables / f"{name}.csv", index=False, float_format="%.4f")
-    save_figures(panel, study, output / "figures")
-    print(f"Tabelas e gráficos gravados em {output}")
-    return 0
+
+def _write_tables(output: Path, tables: dict[str, pd.DataFrame]) -> None:
+    directory = output / "tables"
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, table in tables.items():
+        table.to_csv(directory / f"{name}.csv", index=False, float_format="%.4f")
 
 
 def _report(outcome: SeriesOutcome) -> None:
