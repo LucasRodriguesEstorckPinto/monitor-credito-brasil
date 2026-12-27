@@ -2,6 +2,8 @@
 
 **Quando o endividamento das famílias vira inadimplência?**
 
+**[Abrir o dashboard](https://monitor-credito-brasil.streamlit.app)** (se estiver hibernando, clique no botão para reativá-lo)
+
 Quem concede crédito quer perceber o risco antes que ele vire atraso. Este projeto coleta dados públicos do Banco Central e do IBGE, mede com quantos meses de antecedência juros, dívida, renda comprometida, inflação e desemprego se movem em relação à inadimplência das famílias e testa se isso ajuda a prevê-la.
 
 ## Principal achado
